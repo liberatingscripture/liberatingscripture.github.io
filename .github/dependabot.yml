@@ -153,21 +153,20 @@ updates:
       # The test runtime and the deploy CLI, as ONE unit. Listed first on
       # purpose: a dependency goes to the first group it matches.
       #
-      # @cloudflare/vitest-plugin pins `wrangler` (and a 5.x PRERELEASE
-      # `miniflare`, alpha through 1.4.0 and beta since 1.4.4)
-      # at EXACT versions, and the two release in lockstep: every plugin
-      # release pins the wrangler published minutes before it (checked across
-      # ten consecutive releases, 1.2.3 to 1.3.3). That makes this pair the
+      # The pair shares one EXACT, PRERELEASE 5.x `miniflare` pin (alpha
+      # through plugin 1.4.0, beta since 1.4.4). Through plugin 1.8.5 the
+      # plugin pinned `wrangler` itself; from 1.9.0 (2026-11-20) it pins only
+      # miniflare, and each wrangler release pins the same miniflare as the
+      # plugin release published minutes beside it. That makes this pair the
       # natural update unit:
       #
-      #   - Bumped TOGETHER, they land on matching versions and npm keeps one
-      #     flat wrangler.
-      #   - Bumped APART, the tree splits. With wrangler in the general group
-      #     and the plugin in a PR of its own, the group PR raised our wrangler
-      #     range past the plugin's pin and npm installed a second, nested
-      #     wrangler + miniflare + workerd. That PR was declined six times
-      #     (#50, #55, #64, #71, #76, #85; see CLAUDE.md, "wrangler's version
-      #     is set by vitest-plugin").
+      #   - Bumped TOGETHER, they land on one miniflare and npm keeps the tree
+      #     flat.
+      #   - Bumped APART, the tree splits: npm nests a second miniflare +
+      #     workerd (before 1.9.0, a second wrangler). With wrangler in the
+      #     general group and the plugin in a PR of its own, that split PR was
+      #     declined six times (#50, #55, #64, #71, #76, #85; see CLAUDE.md,
+      #     "wrangler and vitest-plugin pin the same miniflare").
       #
       # It stays out of the general group because EVERY release of it, a patch
       # included, is a runtime swap: it moves the workerd the tests boot inside
@@ -176,11 +175,11 @@ updates:
       # @cloudflare/vitest-pool-workers, and was excluded for stream 1's 0.x
       # reason. At 1.x that reason no longer applies. This one does.)
       #
-      # One known race: wrangler publishes a few minutes before the plugin, so
-      # a run landing in that window could propose a wrangler the plugin does
-      # not pin yet. The tell is a nested `vitest-plugin/node_modules/wrangler`
-      # key in the PR's lockfile, and the next run (or `@dependabot rebase`)
-      # resolves it.
+      # One known race: the two publish minutes apart, just before Monday's
+      # 10:25 run, so a run in that window can pair a new release with an old
+      # one, or miss both. The tell is a nested `<pkg>/node_modules/miniflare`
+      # key in the PR's lockfile, and the next run (or `@dependabot rebase` /
+      # `recreate`) resolves it.
       worker-runtime:
         patterns:
           - "@cloudflare/vitest-plugin"

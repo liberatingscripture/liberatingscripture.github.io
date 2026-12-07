@@ -364,7 +364,8 @@ Two things the config buys that the toggles could not:
   entries in each `package.json`.** The worker stream still excludes
   `@cloudflare/vitest-plugin`, but no longer for this reason — it is 1.x now.
   It stays out because every release of it, patches included, pins a new
-  prerelease miniflare and a new wrangler, i.e. swaps the test runtime and the deploy CLI.
+  prerelease miniflare, the same one the matching wrangler pins, i.e. swaps the test
+  runtime and, through that wrangler, the deploy CLI.
   The proof was PR #41 on 2026-08-03: pool-workers 0.19.0 →
   0.20.1 arrived as a grouped "minor" carrying release notes headed *"Breaking
   change"*, an **alpha** miniflare 5, and a transitive zod 3 → 4 — in the one
@@ -398,8 +399,8 @@ real runs, and each is a trap worth not re-entering:
   9 deps, worker 3 → 5 against 4) when the 0.x `exclude-patterns` landed: every
   exclusion moves a package out of the shared group PR and into one of its own,
   so anything that raises the exclusion count has to re-check these. The worker
-  went to 6 when it gained a second group (`worker-runtime`, see "`wrangler`'s
-  version is set by vitest-plugin"): two group PRs plus a possible major for
+  went to 6 when it gained a second group (`worker-runtime`, see "`wrangler`
+  and vitest-plugin pin the same miniflare"): two group PRs plus a possible major for
   each of its 4 deps.
 - **A failing TypeScript 7 PR is expected, and there is deliberately NO `ignore`
   entry for it.** `@astrojs/check` (0.9.10, its latest) peers on
@@ -478,61 +479,71 @@ came in through the plugin's pinned miniflare, so it needed vitest-plugin 1.4.0.
 row now: treat `npm audit` as the primary signal and the alerts page as a
 lagging secondary.
 
-### `wrangler`'s version is set by vitest-plugin, not by our range
+### `wrangler` and vitest-plugin pin the same miniflare
 
-`@cloudflare/vitest-plugin` depends on `wrangler` at an **exact** version, not a
-range (1.4.0 pins `wrangler: "4.149.0"`, and `miniflare`, `zod` and `esbuild`
-the same way; `workerd` follows from those). The worker's own `package.json`
-asks for `wrangler: "^4.118.0"`, which that pin satisfies — so npm dedupes both
-onto **one flat copy**. That is the healthy state, and it is what makes
-`npm run deploy` and `npm test` agree on a single CLI.
+**Since vitest-plugin 1.9.0 (2026-11-20), the plugin no longer depends on
+`wrangler` at all.** What ties the pair together now is `miniflare`: each
+release of *either* package pins it at an **exact** 5.x beta, and they release
+minutes apart pinning the same one (wrangler 4.171.1 and plugin 1.10.4 both pin
+`5.20261203.0-beta`; checked across every pair from wrangler 4.166.0 / plugin
+1.9.0 on). `workerd` follows from miniflare. The worker's own `package.json`
+asks for both by caret range, so a matched pair
+dedupes onto **one flat miniflare**. That is the healthy state, and it is what
+makes `npm run deploy`/`check` and `npm test` run on one runtime. Note the
+consequence: since wrangler 4.165 the **deploy CLI itself** carries a
+prerelease miniflare (used for local simulation, not for what `deploy`
+uploads), so the prerelease is no longer confined to the test harness.
 
-**Raising our top-level `wrangler` range above the plugin's pin splits the
-tree.** npm can no longer satisfy both, so it installs two:
+**A mismatched pair splits the tree**, now one level down. npm installs a
+second, nested miniflare (and workerd) under whichever package's pin lost:
 
 ```
-node_modules/wrangler                                         -> our range  (deploy, check)
-node_modules/@cloudflare/vitest-plugin/node_modules/wrangler  -> the pin (tests)
+node_modules/miniflare                                  -> one pin
+node_modules/wrangler/node_modules/miniflare            -> the other
+  (or node_modules/@cloudflare/vitest-plugin/node_modules/miniflare)
 ```
 
-plus duplicated nested `miniflare` and `workerd` underneath. Not a correctness
-bug, but a divergence with no upside, and it blows up the lockfile diff.
+Not a correctness bug, but a divergence with no upside, and it blows up the
+lockfile diff.
 
-**That split PR was declined six times** (#50, #55, #64, #71, #76, #85, August
-through September 2026). Each time, the general worker group raised the
-`wrangler` range while the plugin sat in a PR of its own, or, for six weeks, sat
-frozen at 0.22.0 under its dead name (see the rename note above). Some of them
-(#71, #76) were motivated by a real audit finding, and none could have fixed it,
-because the nested copies stay on the plugin's pinned versions regardless.
+**Before 1.9.0 the plugin pinned `wrangler` itself**, so the split was a nested
+`vitest-plugin/node_modules/wrangler`. **That split PR was declined six times**
+(#50, #55, #64, #71, #76, #85, August through September 2026): each time the
+general worker group raised the `wrangler` range while the plugin sat in a PR
+of its own, or, for six weeks, sat frozen at 0.22.0 under its dead name (see
+the rename note above). Some of them (#71, #76) were motivated by a real audit
+finding, and none could have fixed it, because the nested copies stay on the
+plugin's pinned versions regardless.
 
 **The structural fix, since 2026-09-29: `wrangler` and the plugin share one
-Dependabot group** (`worker-runtime` in `dependabot.yml`). The two release in
-lockstep: every plugin release pins the wrangler published minutes before it
-(verified across 1.2.3 to 1.3.3, and again at 1.3.6 and 1.4.0). So a PR that bumps both lands them on matching
-versions and stays flat, and the split PR should stop appearing. If one
-appears anyway:
+Dependabot group** (`worker-runtime` in `dependabot.yml`). It survived the
+change of glue unchanged: a PR that bumps both lands them on the same miniflare
+and stays flat. If a split appears anyway:
 
 - **Grep the PR's lockfile rather than judging by diff size:**
-  `gh pr diff <n> | grep '^+.*vitest-plugin/node_modules/wrangler'`. A hit
-  means split. After `npm ci`, confirm locally that
-  `ls node_modules/@cloudflare/vitest-plugin/node_modules/wrangler` finds
-  nothing.
-- **The likely cause is the publish race.** If Dependabot runs in the minutes
-  between a wrangler release and the matching plugin release, it can propose a
-  wrangler the plugin does not pin yet. `@dependabot rebase` or the next weekly
-  run resolves it. If the split persists across runs, the lockstep has broken:
-  compare `npm view @cloudflare/vitest-plugin dependencies.wrangler` with
-  `npm view wrangler version`.
+  `gh pr diff <n> | grep -E '^\+.*node_modules/[^"]+/node_modules/(miniflare|wrangler)"'`.
+  A hit means split. After `npm ci`, confirm locally that
+  `ls node_modules/*/node_modules/miniflare node_modules/@cloudflare/*/node_modules/miniflare`
+  finds nothing.
+- **The likely cause is the publish race.** wrangler publishes a few minutes
+  *after* the plugin now (4.171.1 at 10:20 UTC, plugin 1.10.4 at 10:16 on
+  2026-12-07), and both land minutes before Monday's 10:25 run, so a run in
+  that window can pair one new release with the other's old one, or miss both
+  (#135 did, and needed `@dependabot recreate`). `@dependabot rebase`/`recreate`
+  or the next weekly run resolves it. If the split persists across runs, the
+  lockstep has broken: compare
+  `npm view @cloudflare/vitest-plugin dependencies.miniflare` with
+  `npm view wrangler dependencies.miniflare`.
 - **Closing a grouped PR suppresses nothing** (Dependabot says so itself), and
   **do not reach for an `ignore`** (see the standing argument above).
 - **If a declined group PR carried something genuinely useful, take it by
   hand:** `npm update <pkg> --package-lock-only` in `workers/contact-form/`,
   then edit that one range in `package.json` to match, or Dependabot will
   re-propose it next week. That is how `vitest` 4.1.11 landed on 2026-08-31
-  after #64 was closed. Afterward, check that no
-  `node_modules/*/node_modules/wrangler` key appears in the lockfile. Expect a
-  lockfile diff larger than the bump implies, since `vitest` drags `vite` and
-  `rolldown` platform binaries with it.
+  after #64 was closed. Afterward, check that no nested
+  `node_modules/*/node_modules/miniflare` (or `wrangler`) key appears in the
+  lockfile. Expect a lockfile diff larger than the bump implies, since `vitest`
+  drags `vite` and `rolldown` platform binaries with it.
 
 ### The worker tree runs a prerelease miniflare — deliberately
 
@@ -609,6 +620,18 @@ came out byte-identical. The 1.4.0 bump on 2026-10-12 cleared the whole bar
 again (wrangler 4.144.0 → 4.149.0, 28/28 tests, bindings intact, bundle
 byte-identical to `main`'s).
 
+**The 1.10.3 bump (2026-12-07, #135) is the case this bar exists for.** It
+cleared a high `ws` advisory (GHSA-37g9-w4hg-h9qr) that the alerts page never
+showed, but it reddened `worker-tests` with 7 failures. The cause was not a
+Worker bug. miniflare `5.20261201` changed how an outbound `EmailMessage`
+exposes its MIME: the old namespaced string `"EmailMessage::raw"` became the
+public `.raw`, a `ReadableStream` (the documented type). Only the test helper
+`rawOf` read that private property. It now awaits either shape, which is why
+it is async. The Worker itself uses only the public constructor, and the
+deployed bundle came out byte-identical to `main`'s. **When a runtime bump
+fails tests, first check whether the tests read workerd internals** before
+suspecting the Worker.
+
 **Why the prerelease is an acceptable risk here, specifically.** The blast radius is
 dev-only in *both* directions: `undici` and miniflare reach only the local
 simulator and test harness — the deployed Worker runs on Cloudflare's runtime
@@ -640,8 +663,8 @@ to make it worse:
   current output rather than trusting any description of it, including this one.
 - **Plain `npm audit fix` — no `--force` — overreaches in this tree.** It bumps
   top-level `wrangler` out of step with the lockfile and leaves a *duplicated
-  nested* wrangler under `@cloudflare/vitest-plugin` — the same split
-  described in "`wrangler`'s version is set by vitest-plugin" above, reached by a
+  nested* miniflare (before plugin 1.9.0, a nested wrangler) — the same split
+  described in "`wrangler` and vitest-plugin pin the same miniflare" above, reached by a
   different route. Any change that raises the top-level `wrangler` range does
   this, whoever proposes it. For a transitive fix here, scope it
   (`npm update <package> --package-lock-only`) and read the diff.
