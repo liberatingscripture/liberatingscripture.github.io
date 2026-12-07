@@ -53,18 +53,26 @@ function post(path, fields = {}, { env, json = false, method = "POST" } = {}) {
 }
 
 /**
- * workerd stores an outbound EmailMessage's MIME under the namespaced own
- * property "EmailMessage::raw" — `.raw` is undefined on outbound messages.
- * Guarded so a workerd rename fails loudly here instead of turning every body
- * assertion vacuous.
+ * Read an outbound EmailMessage's raw MIME as a string. workerd has stored it
+ * two ways: up to miniflare 5.20261123 under the namespaced own property
+ * "EmailMessage::raw" as a string (`.raw` was undefined), and from
+ * 5.20261201 as the public `.raw`, a ReadableStream, matching the documented
+ * EmailMessage type. Both are handled so the suite runs on either side of a
+ * vitest-plugin bump. A stream reads only once, so the text is cached per
+ * message. Anything else throws, so a further rename fails loudly here instead
+ * of turning every body assertion vacuous.
  */
-function rawOf(msg) {
-  const raw = msg["EmailMessage::raw"] ?? msg.raw;
+const rawCache = new WeakMap();
+async function rawOf(msg) {
+  if (rawCache.has(msg)) return rawCache.get(msg);
+  let raw = msg["EmailMessage::raw"] ?? msg.raw;
+  if (raw instanceof ReadableStream) raw = await new Response(raw).text();
   if (typeof raw !== "string") {
     throw new Error(
       "Could not read raw MIME off EmailMessage — workerd may have renamed the property.",
     );
   }
+  rawCache.set(msg, raw);
   return raw;
 }
 
@@ -163,7 +171,7 @@ describe("header injection", () => {
     );
 
     expect(res.status).toBe(200);
-    const raw = rawOf(sentMessage(env));
+    const raw = await rawOf(sentMessage(env));
     // The CRLF became a single space inside the (encoded) subject...
     expect(headerOf(raw, "Subject")).toBe(
       "liberatingscripture.org contact — Ada Bcc: evil@example.com",
@@ -192,7 +200,7 @@ describe("header injection", () => {
 
     await post("/contact/submit", { ...VALID, name: "A".repeat(250) }, { env, json: true });
 
-    const subject = headerOf(rawOf(sentMessage(env)), "Subject");
+    const subject = headerOf(await rawOf(sentMessage(env)), "Subject");
     expect(subject).toBe(`liberatingscripture.org contact — ${"A".repeat(200)}`);
   });
 
@@ -202,7 +210,7 @@ describe("header injection", () => {
 
     await post("/contact/submit", { ...VALID, message: "B".repeat(10_100) }, { env, json: true });
 
-    const body = bodyOf(rawOf(sentMessage(env)));
+    const body = bodyOf(await rawOf(sentMessage(env)));
     expect(body).toContain("B".repeat(10_000));
     expect(body).not.toContain("B".repeat(10_001));
   });
@@ -213,7 +221,7 @@ describe("header injection", () => {
 
     await post("/contact/submit", { ...VALID, message: "Line one\nLine two" }, { env, json: true });
 
-    expect(bodyOf(rawOf(sentMessage(env)))).toContain("Line one\nLine two");
+    expect(bodyOf(await rawOf(sentMessage(env)))).toContain("Line one\nLine two");
   });
 });
 
@@ -339,7 +347,7 @@ describe("DISPLAY_TO alias and retry", () => {
 
     const msg = sentMessage(env);
     expect(msg.to).toBe("contact-inbox@example.com"); // envelope
-    expect(headerOf(rawOf(msg), "To")).toBe("<hello@liberatingscripture.org>"); // header
+    expect(headerOf(await rawOf(msg), "To")).toBe("<hello@liberatingscripture.org>"); // header
   });
 
   it("retries once with the header matching the envelope when the alias is rejected", async () => {
@@ -354,8 +362,8 @@ describe("DISPLAY_TO alias and retry", () => {
 
     expect(res.status).toBe(200);
     expect(send).toHaveBeenCalledTimes(2);
-    expect(headerOf(rawOf(send.mock.calls[0][0]), "To")).toBe("<hello@liberatingscripture.org>");
-    expect(headerOf(rawOf(send.mock.calls[1][0]), "To")).toBe("<contact-inbox@example.com>");
+    expect(headerOf(await rawOf(send.mock.calls[0][0]), "To")).toBe("<hello@liberatingscripture.org>");
+    expect(headerOf(await rawOf(send.mock.calls[1][0]), "To")).toBe("<contact-inbox@example.com>");
     // The envelope was the real inbox on both attempts.
     expect(send.mock.calls.map((c) => c[0].to)).toEqual([
       "contact-inbox@example.com",
@@ -395,7 +403,7 @@ describe("message shape", () => {
     await post("/contact/submit", VALID, { env, json: true });
 
     const msg = sentMessage(env);
-    const raw = rawOf(msg);
+    const raw = await rawOf(msg);
     expect(msg.from).toBe("contact@liberatingscripture.org");
     expect(headerOf(raw, "Reply-To")).toBe("<ada@example.com>");
     expect(headerOf(raw, "From")).toBe("LSC contact form <contact@liberatingscripture.org>");
