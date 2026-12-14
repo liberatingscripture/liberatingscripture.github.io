@@ -681,6 +681,35 @@ it deploys separately via `wrangler` (owner-run, see its README), not with the
 site. Security response headers (HSTS, CSP, etc.) are also Cloudflare edge
 config, not in the repo — the setup checklist is `docs/security-headers.md`.
 
+**Merging a Worker change does not deploy it, and nothing reports the gap.**
+CI tests the Worker on every push but never deploys it, so the live Worker
+trails `main` until someone runs `npm run deploy`. That is how a user-facing
+copy fix from 2026-07-19 (FIXLIST S9, the native-POST error page) stayed off
+Cloudflare until 2026-12-14. Before saying a Worker change has shipped, check
+for drift. These steps are read-only and need `wrangler login`; run them in
+`workers/contact-form/`:
+
+- `npx wrangler deployments list`: find the newest entry whose Source is not
+  `Secret Change`. A secret change makes a new version with the old code.
+  Don't match on a particular label for code deploys, because wrangler has
+  used both `Upload` and `Unknown (deployment)`.
+- Compare that date with the last change to what the Worker ships:
+  `git log -1 --format='%h %ad' -- src wrangler.toml`, plus any change to
+  `mimetext`, its one runtime dependency, in `package-lock.json`.
+- If the source is newer, read
+  `git diff <commit at that deploy> HEAD -- src wrangler.toml`. Deploy if
+  anything beyond comments changed.
+
+A dev-dependency bump alone (wrangler, vitest-plugin, vitest) needs no deploy
+when its dry-run bundle is byte-identical to `main`'s (see "What to verify
+before merging a runtime bump"). After a deploy, check three things.
+`npx wrangler deployments status` should show the new version at 100%.
+`npx wrangler secret list` should still name `TURNSTILE_SECRET`,
+`DEST_EMAIL` and `DISPLAY_TO`. A plain GET to `/contact/submit` on both
+hostnames should return **405**, which only the Worker sends (GitHub Pages
+would 404). A real submission is the only end-to-end proof, and it sends a
+real email, so leave that to the owner.
+
 For the full picture of what lives only in third-party dashboards — every
 account, secret (by name), and the from-zero redeploy path — see
 `DISASTER-RECOVERY.md` in the repo root. Keep it current when a dashboard,
