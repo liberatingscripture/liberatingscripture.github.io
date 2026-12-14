@@ -19,11 +19,11 @@
     "build:images": "node scripts/build-image-variants.mjs"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource/crimson-text": "^5.3.1",
     "@fontsource/fraunces": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
-    "astro": "^7.5.0"
+    "astro": "^7.5.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
