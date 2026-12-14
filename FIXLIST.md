@@ -418,6 +418,28 @@ accessibility defects), then F2→OW1 (security headers).
   the same change.
   Verify: read both docs against the repo tree; no stale claims remain.
 
+- [ ] **(S18) Take the `css-what` fix once `svgo` allows it.** *Found
+  2026-12-14 by a Dependabot audit, outside the original audit.*
+  Problem: root `npm audit` reports 4 moderate, all one chain: `css-what`
+  7.0.0 ← `css-select` 6.0.0 ← `svgo` 4.1.0 ← `astro`. Three advisories,
+  published 2026-12-10 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942,
+  GHSA-9j36-46c5-8qff), are all fixed in `css-what` 8.1.0. There is no fix to
+  take yet: `svgo` 4.1.0 is its latest release and declares `css-what ^7.0.0`
+  and `css-select ^6.0.0`. The Dependabot alerts page showed none of the three
+  as of 2026-12-14, so don't wait for a security PR to say it's time.
+  Exposure: build-time only. `svgo` runs only when Astro optimizes SVGs; this
+  site imports no SVG components and `astro.config.mjs` configures no SVG
+  optimization. Nothing from the chain ships in the static output.
+  Don't: add an `overrides` entry forcing `css-what` 8. That pushes a major
+  past `svgo`'s declared `^7` range, and a stale override silently holds the
+  tree back long after the advisory is moot (CLAUDE.md → Deployment).
+  Fix: when `npm view svgo@latest dependencies.css-what` admits `^8.1` (or an
+  Astro release moves off this `svgo`), take it with a scoped
+  `npm update svgo --package-lock-only` (or the astro bump that carries it),
+  and read the lockfile diff.
+  Verify: root `npm audit` reports 0; `npm run build` and
+  `npm run check:links` pass.
+
 ## Opus — one session per item
 
 - [x] **(O4) Buttons are invisible in dark mode (`.btn`, `.btn--outline`,

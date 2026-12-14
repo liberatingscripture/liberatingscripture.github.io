@@ -153,8 +153,10 @@ updates:
       # The test runtime and the deploy CLI, as ONE unit. Listed first on
       # purpose: a dependency goes to the first group it matches.
       #
-      # The pair shares one EXACT, PRERELEASE 5.x `miniflare` pin (alpha
-      # through plugin 1.4.0, beta since 1.4.4). Through plugin 1.8.5 the
+      # The pair shares one EXACT 5.x `miniflare` pin. It was a prerelease
+      # (alpha, then beta) until miniflare 5 went stable on 2026-12-08; plugin
+      # 1.11.0 and wrangler 4.172.0 were the first stable pair. Stable or not,
+      # the pin is exact and moves with every release. Through plugin 1.8.5 the
       # plugin pinned `wrangler` itself; from 1.9.0 (2026-11-20) it pins only
       # miniflare, and each wrangler release pins the same miniflare as the
       # plugin release published minutes beside it. That makes this pair the

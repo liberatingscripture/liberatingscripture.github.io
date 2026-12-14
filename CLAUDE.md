@@ -364,8 +364,8 @@ Two things the config buys that the toggles could not:
   entries in each `package.json`.** The worker stream still excludes
   `@cloudflare/vitest-plugin`, but no longer for this reason — it is 1.x now.
   It stays out because every release of it, patches included, pins a new
-  prerelease miniflare, the same one the matching wrangler pins, i.e. swaps the test
-  runtime and, through that wrangler, the deploy CLI.
+  miniflare exactly, the same one the matching wrangler pins, i.e. swaps the
+  test runtime and, through that wrangler, the deploy CLI.
   The proof was PR #41 on 2026-08-03: pool-workers 0.19.0 →
   0.20.1 arrived as a grouped "minor" carrying release notes headed *"Breaking
   change"*, an **alpha** miniflare 5, and a transitive zod 3 → 4 — in the one
@@ -375,13 +375,13 @@ Two things the config buys that the toggles could not:
   that risk. The exclusion has kept doing its job three times since, each time
   surfacing a pool-workers bump as its own reviewable PR rather than burying it
   in the group: 0.20.3 on 2026-08-10 (#46, held), 0.21.3 on 2026-08-17
-  (#52, **merged** — see "The worker tree runs a prerelease miniflare" below), and 0.22.0
+  (#52, **merged** — see "The worker tree's miniflare" below), and 0.22.0
   on 2026-08-24 (#57, **merged**). All three carried patched `undici`, which is
   what made them a different call from #41's. Note what the exclusion bought:
   the decision to boot the test suite on an alpha runtime got made deliberately,
-  in its own PR, rather than riding in unread under a "minor" label — and it
-  keeps getting re-made, since every vitest-plugin bump advances that
-  prerelease.
+  in its own PR, rather than riding in unread under a "minor" label. It was
+  re-made with every vitest-plugin bump until miniflare 5 went stable (#141,
+  2026-12-14), and every bump still swaps the runtime.
 
 Three details in that file were settled on 2026-07-28/29 after watching its first
 real runs, and each is a trap worth not re-entering:
@@ -475,24 +475,31 @@ on a branch. Two advisories caused all seven: `sharp` < 0.35.5
 Root `sharp` arrived as an ordinary version-update PR (#101). The worker's copy
 came in through the plugin's pinned miniflare, so it needed vitest-plugin 1.4.0.
 `source-map-js` had no PR in either tree, and
-`npm update source-map-js --package-lock-only` fixed both. Three audits in a
-row now: treat `npm audit` as the primary signal and the alerts page as a
-lagging secondary.
+`npm update source-map-js --package-lock-only` fixed both.
+
+**The 2026-12-14 audit is a fourth, and the first with nothing to take.** The
+alerts API reported 0 open, while root `npm audit` found 4 moderate, all one
+chain: `css-what` ← `css-select` ← `svgo` ← `astro`, from three advisories
+published four days earlier. The fix (`css-what` 8.1.0) lies outside the range
+`svgo`'s latest release declares, so it is tracked as FIXLIST S18 rather than
+forced with an `overrides` pin. Four audits in a row now: treat `npm audit` as
+the primary signal and the alerts page as a lagging secondary.
 
 ### `wrangler` and vitest-plugin pin the same miniflare
 
 **Since vitest-plugin 1.9.0 (2026-11-20), the plugin no longer depends on
 `wrangler` at all.** What ties the pair together now is `miniflare`: each
-release of *either* package pins it at an **exact** 5.x beta, and they release
-minutes apart pinning the same one (wrangler 4.171.1 and plugin 1.10.4 both pin
-`5.20261203.0-beta`; checked across every pair from wrangler 4.166.0 / plugin
-1.9.0 on). `workerd` follows from miniflare. The worker's own `package.json`
+release of *either* package pins it at an **exact** 5.x version, and they
+release minutes apart pinning the same one (wrangler 4.173.1 and plugin 1.11.3
+both pin `5.20261208.1`; checked across every pair from wrangler 4.166.0 /
+plugin 1.9.0 on, including the move from beta to stable at wrangler 4.172.0 /
+plugin 1.11.0). `workerd` follows from miniflare. The worker's own `package.json`
 asks for both by caret range, so a matched pair
 dedupes onto **one flat miniflare**. That is the healthy state, and it is what
 makes `npm run deploy`/`check` and `npm test` run on one runtime. Note the
-consequence: since wrangler 4.165 the **deploy CLI itself** carries a
-prerelease miniflare (used for local simulation, not for what `deploy`
-uploads), so the prerelease is no longer confined to the test harness.
+consequence: since wrangler 4.165 the **deploy CLI itself** carries that pinned
+miniflare (used for local simulation, not for what `deploy` uploads), so a
+runtime bump moves the deploy CLI as well as the test harness.
 
 **A mismatched pair splits the tree**, now one level down. npm installs a
 second, nested miniflare (and workerd) under whichever package's pin lost:
@@ -545,80 +552,67 @@ and stays flat. If a split appears anyway:
   lockfile. Expect a lockfile diff larger than the bump implies, since `vitest`
   drags `vite` and `rolldown` platform binaries with it.
 
-### The worker tree runs a prerelease miniflare — deliberately
+### The worker tree's miniflare — every bump is a runtime swap
 
-`npm audit` in `workers/contact-form/` reports **0 vulnerabilities** as of
-2026-10-12, following the bump to `@cloudflare/vitest-plugin` 1.4.0. That
-release pins miniflare `5.20261006.1-alpha`, which carries `undici` 7.29.1 and
-`sharp` 0.35.5. (The 1.3.3 → 1.4.0 step was itself a security fix: 1.3.x's
-miniflare carried `sharp` 0.35.4, hit by a librsvg advisory that never showed
-up on the alerts page. See "The 2026-10-12 audit is a third" above.) The
-earlier move to 1.3.3 on 2026-09-29 closed alert #30 (`sharp`, libheif, open since
-mid-September) and alerts #37–#40, #43 and #44, a batch of `undici` advisories
-published 2026-09-28/29 covering `>=7.0.0 <7.29.1`. The **root** tree was hit by
-the same `undici` batch (8.10.0, via astro → unifont) and was fixed the same day
-by PR #88.
+**Since #141 (2026-12-14) the worker tree runs a stable miniflare 5**
+(`5.20261208.1`, via vitest-plugin 1.11.3 and wrangler 4.173.1). miniflare's
+first stable 5.x, `5.20261207.0`, shipped on 2026-12-08. For the four months
+before that, from #52 on 2026-08-17, the tree deliberately ran a prerelease:
+alpha through vitest-plugin 1.4.0, beta from 1.4.4. It was taken to clear
+advisories no other route could reach, and most of this section is what that
+period taught.
 
-How those alerts stayed open is worth remembering, because none of the
-available tools pointed at the fix:
+Stable does not change the working rule. The pin is still **exact**, both
+packages still release almost daily, and each release moves the workerd the
+tests boot inside and the miniflare inside the deploy CLI. **Treat every
+vitest-plugin/wrangler bump as a runtime swap and verify it as below**, not
+as a version-number change. `npm audit` in `workers/contact-form/` reports
+**0 vulnerabilities** (2026-12-14, before and after #141).
 
-- **Dependabot offered no fix, and its silence was not an all-clear.** Its
-  security job logged "No update possible" for both packages, because the
-  vulnerable copies came only through the harness's exact `miniflare` pin.
+**How the advisories in this tree got fixed is worth remembering**, because
+for weeks at a time none of the available tools pointed at the fix:
+
+- **Dependabot offered no fix, and its silence was not an all-clear.** Alert
+  #30 (`sharp`, libheif) and a batch of `undici` alerts (#37–#40, #43, #44)
+  stayed open through September 2026. Dependabot's security job logged "No
+  update possible" for both packages, because the vulnerable copies came only
+  through the harness's exact `miniflare` pin.
 - **The routes that *were* offered made things worse.** Raising the top-level
   `wrangler` range split the tree and left the nested, vulnerable copies in
   place (#71, #76, #85). `npm audit fix --force` offered to downgrade the
   harness to 0.8.30.
 - **The real fix was a rename nothing reported** (see "`workers/contact-form/`
   is now watched at all" above). The harness had frozen under its old name,
-  while the new name had already shipped the patched miniflare.
+  while the new name had already shipped the patched miniflare. vitest-plugin
+  1.3.3 closed all seven on 2026-09-29. The **root** tree's copy of the same
+  `undici` batch (8.10.0, via astro → unifont) was fixed the same day by PR
+  #88.
+- **Read the PR's own lockfile, not its title**, on any bump justified by an
+  advisory. #41 (2026-08-03) was refused because its lockfile left `undici`
+  on the vulnerable 7.28.0: it took the prerelease risk and bought nothing.
+  #52 was merged because its lockfile resolved `undici` to 7.29.0.
+- **Read miniflare's version list, never its `latest` tag.** `latest` has
+  pointed at a 5.x alpha (August 2026), back at stable 4.x (November) and at
+  stable 5.x (December), so it has misreported the 5.x line in both
+  directions. `npm view miniflare versions --json` is the source of truth.
 
-**The price is stated plainly, because it is the whole story:** the Worker tests
-boot inside a **prerelease miniflare 5**. It was an alpha from #52 through
-vitest-plugin 1.4.0 (`5.20261006.1-alpha`, miniflare's last alpha). From
-plugin 1.4.4 (PR #108, 2026-10-21) on, the pin is a **beta**
-(`5.20261023.3-beta` at 1.4.11). Beta is a step toward stable, not stable:
-nothing about the risk below changed with it. `zod` 3 → 4 rode in
-transitively back at pool-workers 0.21.3. Both are dev-only. Every
-vitest-plugin bump moves that prerelease forward again, and it releases almost
-daily. Treat each bump as a runtime swap and verify it accordingly, not as a
-version-number change.
+**What to verify before merging a runtime bump.** Green CI is not sufficient,
+since the risk is a runtime swap rather than a code change. In a scratch
+worktree at the PR's exact head, in `workers/contact-form/`:
 
-The alpha arrived with PR #52 on 2026-08-17 (pool-workers 0.19.1 → 0.21.3),
-which took `undici` to 7.29.0 and cleared that month's advisories.
-This reverses a call declined twice before (#41 on 2026-08-03, #46 on
-2026-08-10). Two things changed, and only one of them is a real improvement:
+- `npm ci`, then confirm the tree is flat (no nested
+  `node_modules/*/node_modules/miniflare`) and `npm audit` reports 0;
+- `npm test` → **28/28 passing in real workerd**;
+- `npm run check` (a `wrangler deploy --dry-run` into `.wrangler-check/`) →
+  clean, with all three bindings (`CONTACT_EMAIL`, `RATE_LIMITER`,
+  `FROM_EMAIL`) intact;
+- compare that dry-run bundle against `main`'s, because the bump also moves
+  the **deploy** CLI. Expect `index.js` byte-identical; only the timestamp in
+  `.wrangler-check/README.md` differs.
 
-- **The lockfile finally carries the fix.** #41 was refused because reading its
-  lockfile showed `undici` still on the vulnerable 7.28.0 — it bought nothing
-  for the risk it took. #52's lockfile resolves `undici` to 7.29.0 and nothing
-  else. **Reading the PR's own lockfile, not its title, is the check to
-  repeat** on any future bump justified by an advisory.
-- **"Wait for a stable miniflare 5" turned out to have no end date, and the
-  documented revisit trigger fires only on a technicality.** Cloudflare moved
-  the `latest` dist-tag *onto the alpha*: `npm view miniflare@latest` is
-  `5.20260811.1-alpha`, so the old trigger — `npm view miniflare@latest
-  dependencies.undici` reporting ≥ 7.29.0 — now passes without any stable
-  release existing. The newest **stable** miniflare is still `4.20260730.0`,
-  still pinned to the affected 7.28.0. Do not re-read that trigger as evidence
-  a stable fix shipped; it is not. The dist-tags have since moved again (seen
-  2026-11-09): `latest` is back on stable `4.20260730.0`, and the 5.x line
-  publishes under a separate `beta` tag. So `@latest` says nothing about 5.x
-  in either direction. Read the version list instead (below).
-
-**What was verified before merging — and the bar to clear for the next one.**
-Green CI was not treated as sufficient, since the risk is a runtime swap rather
-than a code change. In a scratch worktree at the PR's exact head:
-`npm ci` + `npm audit` → 0 vulnerabilities (from 3 moderate + 1 high);
-`npm test` → **28/28 passing in real workerd**; `wrangler deploy --dry-run` →
-clean, with all three bindings (`CONTACT_EMAIL`, `RATE_LIMITER`, `FROM_EMAIL`)
-intact. The vitest-plugin migration on 2026-09-29 cleared the same bar and
-added one more check worth repeating: because the plugin's pin also moves the
-**deploy** CLI (wrangler 4.124.0 → 4.144.0 that time), compare the dry-run
-bundle (`npm run check` writes it to `.wrangler-check/`) against `main`'s. It
-came out byte-identical. The 1.4.0 bump on 2026-10-12 cleared the whole bar
-again (wrangler 4.144.0 → 4.149.0, 28/28 tests, bindings intact, bundle
-byte-identical to `main`'s).
+The bundle came out byte-identical at the vitest-plugin migration
+(2026-09-29), at 1.4.0 (2026-10-12), at 1.10.3 (#135) and at 1.11.3 (#141,
+the move onto stable miniflare 5).
 
 **The 1.10.3 bump (2026-12-07, #135) is the case this bar exists for.** It
 cleared a high `ws` advisory (GHSA-37g9-w4hg-h9qr) that the alerts page never
@@ -632,22 +626,21 @@ deployed bundle came out byte-identical to `main`'s. **When a runtime bump
 fails tests, first check whether the tests read workerd internals** before
 suspecting the Worker.
 
-**Why the prerelease is an acceptable risk here, specifically.** The blast radius is
-dev-only in *both* directions: `undici` and miniflare reach only the local
-simulator and test harness — the deployed Worker runs on Cloudflare's runtime
-and bundles none of it, and the site build never touches this tree. So the
-advisories were never a shipped-code risk, and neither is the prerelease. If
-the prerelease regresses, the Worker tests fail loudly in the `worker-tests` job; it
-cannot quietly ship anything bad. That asymmetry — loud failure, no production
-exposure — is what made this worth taking and what made the earlier refusals
-defensible too. Neither call was wrong on its facts.
+**Why a verified runtime swap is safe to merge.** The blast radius is
+dev-only in *both* directions: miniflare and everything it pulls in
+(`undici`, `sharp`, `ws`) reach only the local simulator and test harness.
+The deployed Worker runs on Cloudflare's runtime and bundles none of it, and
+the site build never touches this tree. So the advisories here were never a
+shipped-code risk, and neither was the prerelease. A regression fails loudly
+in the `worker-tests` job; it cannot quietly ship anything bad. That
+asymmetry (loud failure, no production exposure) is what made the prerelease
+worth taking in August, and what made the earlier refusals defensible too.
+Neither call was wrong on its facts.
 
-**If the prerelease proves flaky**, pinning back to an older harness reopens
-advisories. Going back to pool-workers 0.22.0 reopens the seven listed above,
-and going back to 0.19.x reopens the August five as well. That is the trade,
-not a regression to fix sideways. Revisit
-if a stable miniflare 5 ships (`npm view miniflare versions --json` — check for
-a 5.x without a prerelease suffix).
+**Rolling the harness back is not a free fix.** An older release reopens
+whatever its miniflare carried: the `ws` advisory below vitest-plugin 1.10.3,
+the librsvg `sharp` one below 1.4.0, September's seven below 1.3.3. That is
+the trade, not a regression to fix sideways.
 
 Three things about auditing this tree stay true regardless, and each is a way
 to make it worse:
