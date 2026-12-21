@@ -414,8 +414,10 @@ real runs, and each is a trap worth not re-entering:
 
   Do not "fix" the red by re-adding one. Leave the PR open or close it —
   closing suppresses that specific version, and a new one arrives only when a
-  new stable 7.x ships. The current one is #147 (7.1.2), left open on
-  2026-12-21, still red for this reason. To check whether it is finally mergeable:
+  new stable 7.x ships. #147 (7.1.2) was closed that way on 2026-12-21, so no
+  TS 7 PR is open until the next stable 7.x. The cost of closing: if
+  `@astrojs/check` widens its range in the meantime, nothing announces it, so
+  each Dependabot audit runs the check below. To check whether it is finally mergeable:
   `npm view @astrojs/check peerDependencies`. When that range admits `^7`, merge
   it. **litbible.net's repo made the same call independently — keep the two in
   agreement.**
