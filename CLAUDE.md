@@ -1364,10 +1364,10 @@ content: **when either site's policy changes, change both.**
   infrastructure,"** and the opening of "What we collect" points at it.
   litbible's owner confirmed on 2026-12-17 that the zone's Security Analytics
   shows each sampled request's IP, country, network, browser and path for
-  about 30 days, on the Free plan (litbible's legal research 20). This domain
-  sits behind the same Cloudflare proxy. Don't restore the old "we don't
-  have access to those logs": it was true of our own code and short of what
-  the dashboard shows.
+  about 30 days, on the Free plan (litbible's legal research 20). The owner
+  confirmed the same on this domain's Security Analytics on 2026-12-21.
+  Don't restore the old "we don't have access to those logs": it was true of
+  our own code and short of what the dashboard shows.
 - **The site sections are not shared, and shouldn't be.** Each site describes
   its own data flows: LSC *embeds* the Give Lively widget on `/support/` (a
   first-party flow needing a real disclosure), where litbible only links out.
