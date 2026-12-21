@@ -439,6 +439,10 @@ accessibility defects), then F2→OW1 (security headers).
   and read the lockfile diff.
   Verify: root `npm audit` reports 0; `npm run build` and
   `npm run check:links` pass.
+  Status 2026-12-21: still blocked. `svgo` 4.1.0 is still its latest, but
+  `css-select` 7.0.0 (which takes `css-what ^8.0.0`) now exists, so the
+  likely route is an `svgo` release that moves to `css-select` 7. The alerts
+  page has caught up and lists all three (#67–#69).
 
 ## Opus — one session per item
 

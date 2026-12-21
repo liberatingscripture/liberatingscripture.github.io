@@ -403,7 +403,7 @@ real runs, and each is a trap worth not re-entering:
   and vitest-plugin pin the same miniflare"): two group PRs plus a possible major for
   each of its 4 deps.
 - **A failing TypeScript 7 PR is expected, and there is deliberately NO `ignore`
-  entry for it.** `@astrojs/check` (0.9.10, its latest) peers on
+  entry for it.** `@astrojs/check` (0.9.12, its latest as of 2026-12-21) peers on
   `typescript@"^5.0.0 || ^6.0.0"`, so TS 7 fails `npm ci` with ERESOLVE — that
   was PR #32, closed 2026-07-28. An `ignore` was briefly added and then removed
   the same day, because suppressing the PR suppresses the only thing that would
@@ -414,8 +414,8 @@ real runs, and each is a trap worth not re-entering:
 
   Do not "fix" the red by re-adding one. Leave the PR open or close it —
   closing suppresses that specific version, and a new one arrives only when a
-  new stable 7.x ships (as of 2026-07-29, 7.0.2 is the only stable 7.x; the rest
-  are `7.1.0-dev.*` nightlies). To check whether it is finally mergeable:
+  new stable 7.x ships. The current one is #147 (7.1.2), left open on
+  2026-12-21, still red for this reason. To check whether it is finally mergeable:
   `npm view @astrojs/check peerDependencies`. When that range admits `^7`, merge
   it. **litbible.net's repo made the same call independently — keep the two in
   agreement.**
@@ -482,18 +482,30 @@ alerts API reported 0 open, while root `npm audit` found 4 moderate, all one
 chain: `css-what` ← `css-select` ← `svgo` ← `astro`, from three advisories
 published four days earlier. The fix (`css-what` 8.1.0) lies outside the range
 `svgo`'s latest release declares, so it is tracked as FIXLIST S18 rather than
-forced with an `overrides` pin. Four audits in a row now: treat `npm audit` as
-the primary signal and the alerts page as a lagging secondary.
+forced with an `overrides` pin.
+
+**The 2026-12-21 audit is a fifth.** The alerts API listed only that root
+`css-what` chain (#67–#69, which it had caught up on since 12-14), while
+`npm audit` in the worker found a moderate `semver` advisory
+(GHSA-rfgr-cjwv-66j6, a ReDoS published 2026-12-15) that no alert and no PR
+mentioned. The worker's 7.8.5 came in through miniflare → `sharp`, whose
+`^7.8.5` range already admitted 7.8.6, so `npm update semver
+--package-lock-only` fixed it in three lockfile lines. The root tree already
+had 7.8.6. That week's runtime PR (#146) carried the same 7.8.5, and was
+merged with the worker audit at 1 rather than 0: the bar below asks that a
+runtime bump introduce nothing, not that it fix what `main` already had. Five
+audits in a row now: treat `npm audit` as the primary signal and the alerts
+page as a lagging secondary.
 
 ### `wrangler` and vitest-plugin pin the same miniflare
 
 **Since vitest-plugin 1.9.0 (2026-11-20), the plugin no longer depends on
 `wrangler` at all.** What ties the pair together now is `miniflare`: each
 release of *either* package pins it at an **exact** 5.x version, and they
-release minutes apart pinning the same one (wrangler 4.173.1 and plugin 1.11.3
-both pin `5.20261208.1`; checked across every pair from wrangler 4.166.0 /
-plugin 1.9.0 on, including the move from beta to stable at wrangler 4.172.0 /
-plugin 1.11.0). `workerd` follows from miniflare. The worker's own `package.json`
+release minutes apart pinning the same one (wrangler 4.176.0 and plugin 1.13.0
+both pin `5.20261216.0`; checked across every pair from wrangler 4.166.0 /
+plugin 1.9.0 through those, including the move from beta to stable at
+wrangler 4.172.0 / plugin 1.11.0). `workerd` follows from miniflare. The worker's own `package.json`
 asks for both by caret range, so a matched pair
 dedupes onto **one flat miniflare**. That is the healthy state, and it is what
 makes `npm run deploy`/`check` and `npm test` run on one runtime. Note the
@@ -555,7 +567,8 @@ and stays flat. If a split appears anyway:
 ### The worker tree's miniflare — every bump is a runtime swap
 
 **Since #141 (2026-12-14) the worker tree runs a stable miniflare 5**
-(`5.20261208.1`, via vitest-plugin 1.11.3 and wrangler 4.173.1). miniflare's
+(as of #146 on 2026-12-21, `5.20261216.0`, via vitest-plugin 1.13.0 and
+wrangler 4.176.0). miniflare's
 first stable 5.x, `5.20261207.0`, shipped on 2026-12-08. For the four months
 before that, from #52 on 2026-08-17, the tree deliberately ran a prerelease:
 alpha through vitest-plugin 1.4.0, beta from 1.4.4. It was taken to clear
@@ -567,7 +580,8 @@ packages still release almost daily, and each release moves the workerd the
 tests boot inside and the miniflare inside the deploy CLI. **Treat every
 vitest-plugin/wrangler bump as a runtime swap and verify it as below**, not
 as a version-number change. `npm audit` in `workers/contact-form/` reports
-**0 vulnerabilities** (2026-12-14, before and after #141).
+**0 vulnerabilities** (2026-12-21, after the `semver` fix in the fifth audit
+above).
 
 **How the advisories in this tree got fixed is worth remembering**, because
 for weeks at a time none of the available tools pointed at the fix:
@@ -601,7 +615,8 @@ since the risk is a runtime swap rather than a code change. In a scratch
 worktree at the PR's exact head, in `workers/contact-form/`:
 
 - `npm ci`, then confirm the tree is flat (no nested
-  `node_modules/*/node_modules/miniflare`) and `npm audit` reports 0;
+  `node_modules/*/node_modules/miniflare`) and `npm audit` reports 0, or
+  nothing `main`'s tree doesn't already report;
 - `npm test` → **28/28 passing in real workerd**;
 - `npm run check` (a `wrangler deploy --dry-run` into `.wrangler-check/`) →
   clean, with all three bindings (`CONTACT_EMAIL`, `RATE_LIMITER`,
@@ -611,8 +626,8 @@ worktree at the PR's exact head, in `workers/contact-form/`:
   `.wrangler-check/README.md` differs.
 
 The bundle came out byte-identical at the vitest-plugin migration
-(2026-09-29), at 1.4.0 (2026-10-12), at 1.10.3 (#135) and at 1.11.3 (#141,
-the move onto stable miniflare 5).
+(2026-09-29), at 1.4.0 (2026-10-12), at 1.10.3 (#135), at 1.11.3 (#141,
+the move onto stable miniflare 5) and at 1.13.0 (#146).
 
 **The 1.10.3 bump (2026-12-07, #135) is the case this bar exists for.** It
 cleared a high `ws` advisory (GHSA-37g9-w4hg-h9qr) that the alerts page never
