@@ -21,13 +21,13 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource/crimson-text": "^5.3.1",
-    "@fontsource/fraunces": "^5.3.1",
-    "@fontsource/inter": "^5.3.1",
-    "astro": "^7.5.1"
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "opentype.js": "^2.0.1",
+    "opentype.js": "^2.0.2",
     "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
