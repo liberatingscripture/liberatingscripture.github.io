@@ -17,7 +17,7 @@ import Layout from "../layouts/Layout.astro";
         "@id": "https://liberatingscripture.org/privacy/#webpage",
         url: "https://liberatingscripture.org/privacy/",
         name: "Privacy Policy | Liberating Scripture Collective",
-        dateModified: "2026-11-09",
+        dateModified: "2026-12-21",
         isPartOf: { "@id": "https://liberatingscripture.org/#website" },
       })}
     />
@@ -35,7 +35,7 @@ import Layout from "../layouts/Layout.astro";
           collect it in the first place.
         </p>
         <p class="privacy-effective">
-          Effective date: <time datetime="2026-11-09">November 9, 2026</time>
+          Effective date: <time datetime="2026-12-21">December 21, 2026</time>
         </p>
       </div>
     </header>
@@ -57,18 +57,22 @@ import Layout from "../layouts/Layout.astro";
           covered by the
           <a href="https://litbible.net/privacy/" target="_blank" rel="noopener noreferrer">litbible.net privacy policy</a>,
           which is also the policy of record referenced by the App Store and
-          Google Play listings. The app sections below are kept identical to it;
-          if the two ever disagree, the litbible.net version governs the apps.
-          Nothing you do on this site is shared with the apps, and nothing from
-          them flows back here.
+          Google Play listings. That policy also covers the optional LIT Bible
+          account, which syncs a notebook between the apps and litbible.net.
+          The app sections below are kept identical to it; if the two ever
+          disagree, the litbible.net version governs the apps. Nothing you do
+          on this site is shared with the apps, and nothing from them flows
+          back here.
         </p>
       </section>
 
       <section aria-labelledby="privacy-collect">
         <h2 id="privacy-collect">What we collect</h2>
         <p>
-          <strong>Website:</strong> The site collects personal information only
-          when you actively send it to us:
+          <strong>Website:</strong> Apart from
+          <a href="#privacy-hosting">the record of requests</a> described under
+          Hosting and infrastructure, the site collects personal information
+          only when you actively send it to us:
         </p>
         <ul>
           <li>
@@ -130,15 +134,18 @@ import Layout from "../layouts/Layout.astro";
           geographic region, none of which can identify you.
         </p>
         <p>
-          <strong>App (on both platforms):</strong> The app does not collect your
-          name, email address, device identifiers, or identifying information.
+          <strong>App (on both platforms):</strong> Without an account, the
+          app does not collect your name, email address, device identifiers,
+          or other identifying information. The apps don’t offer accounts
+          yet; when they do, an account in the app works as
+          <a href="https://litbible.net/privacy/#privacy-accounts" target="_blank" rel="noopener noreferrer">Accounts and sync</a> describes.
         </p>
       </section>
 
       <section aria-labelledby="privacy-not">
         <h2 id="privacy-not">What we don't do</h2>
         <p>
-          There are no accounts to create, no advertising networks, and no
+          This site has no accounts to create, no advertising networks, and no
           cross-site tracking. The single cookie we set is the announcement flag
           described above — it holds no personal data — and our only measurement
           is the cookie-free, aggregate analytics. There are two exceptions,
@@ -167,7 +174,13 @@ import Layout from "../layouts/Layout.astro";
         <p>
           <strong>On both platforms:</strong> Everything you create in the app
           (highlights, notes, and your reading position) is stored privately on
-          your device. The LIT Bible team cannot access this data.
+          your device. Without an account, the LIT Bible team cannot access
+          it. With an account, your notes, highlights, and bookmarks are
+          synced as <a href="https://litbible.net/privacy/#privacy-accounts" target="_blank" rel="noopener noreferrer">Accounts and sync</a>
+          describes: locked before they leave your device, with a spare key
+          kept by our service unless you turn on end-to-end encryption. Your
+          reading position is not synced, except where a bookmark you’ve set
+          to follow your reading carries it.
         </p>
         <p>
           <strong>On iOS:</strong> If you have iCloud enabled for LIT Bible,
@@ -293,27 +306,47 @@ import Layout from "../layouts/Layout.astro";
       <section aria-labelledby="privacy-children">
         <h2 id="privacy-children">Children</h2>
         <p>
-          This website and the LIT Bible app do not knowingly collect personal
-          information from children. The site and app contain no advertising and
-          no social features. Any personal data the site receives, such as a
-          newsletter subscription or a message sent through the contact form,
-          requires you to actively submit it and is never required to access
-          content.
+          Anyone can read the LIT, use the apps, and keep a notebook on their
+          own device; none of that needs an account or asks your age. An
+          account is for people 13 and older, or older if the law where you
+          live sets a higher age for using an online service without a
+          parent’s permission (the LIT Bible’s
+          <a href="https://litbible.net/terms/" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+          say so). This website and the apps have no advertising and no social
+          features, and they don’t knowingly collect personal information from
+          children under 13. A newsletter subscription or a message through
+          the contact form requires you to actively submit it and is never
+          required to access content. An account keeps no name, email address,
+          or age, so we can’t tell a child’s account from anyone else’s, or
+          find one from a message. If a child under 13 has made an account, a
+          parent can delete it from any device signed in to it. When the apps
+          offer accounts: where the law has the App Store or Google Play tell
+          an app a reader’s age range, a device marked under 13 won’t be
+          offered an account, and the app will keep nothing of what it is
+          told.
         </p>
       </section>
 
       <section aria-labelledby="privacy-hosting">
         <h2 id="privacy-hosting">Hosting and infrastructure</h2>
         <p>
-          The site is hosted on GitHub Pages and served through Cloudflare.
-          Like nearly all web infrastructure, both may log basic request data
-          (such as IP addresses) at the network level for security and
+          The site is hosted on GitHub Pages and served through Cloudflare. As
+          with any website, each request to this site arrives with the IP
+          address it came from and the kind of browser that sent it.
+          Cloudflare keeps its own record of requests for security and
           performance, subject to
-          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub's privacy statement</a>
-          and
           <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare's privacy policy</a>.
-          We don't have access to, and don't build anything on top of, those
-          logs.
+          For about 30 days we can see requests in that record: the IP address
+          each came from, its country and network, the kind of browser, the
+          page or file asked for, and when. That covers this site's pages and
+          its contact form. We use it only to keep the site working and safe,
+          and never to follow what a visitor reads.
+        </p>
+        <p>
+          GitHub, which serves the pages from behind Cloudflare, may also log
+          basic request data at the network level, subject to
+          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub's privacy statement</a>.
+          We have no access to those logs.
         </p>
       </section>
 
@@ -323,8 +356,7 @@ import Layout from "../layouts/Layout.astro";
           If the site or app gains features that touch your data, such as
           another embedded service, we'll describe them here before they matter
           and update the effective date above. Changes that materially affect
-          how app data is handled are also noted in the app's Translation
-          Updates section.
+          how app data is handled are also noted in the apps’ What’s New.
         </p>
       </section>
 

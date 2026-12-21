@@ -1370,6 +1370,21 @@ content: **when either site's policy changes, change both.**
   purpose. litbible.net/privacy is the **policy of
   record** — it's the URL the App Store and Play listings point at — and the
   Scope section says so, so the two can't silently contradict each other.
+- **A link in shared text to a section only litbible has** (today
+  `#privacy-accounts`, from the reading-data paragraph and the "App" line)
+  becomes an absolute link to that section on `litbible.net/privacy/`,
+  opening in a new tab. That is the one change shared text takes on the way
+  across: a bare fragment would point at nothing here, and `check:links`
+  fails on it. Accounts and sync are litbible's to describe; this page only
+  points there.
+- **Cloudflare's record of requests is disclosed under "Hosting and
+  infrastructure,"** and the opening of "What we collect" points at it.
+  litbible's owner confirmed on 2026-12-17 that the zone's Security Analytics
+  shows each sampled request's IP, country, network, browser and path for
+  about 30 days, on the Free plan (litbible's legal research 20). The owner
+  confirmed the same on this domain's Security Analytics on 2026-12-21.
+  Don't restore the old "we don't have access to those logs": it was true of
+  our own code and short of what the dashboard shows.
 - **The site sections are not shared, and shouldn't be.** Each site describes
   its own data flows: LSC *embeds* the Give Lively widget on `/support/` (a
   first-party flow needing a real disclosure), where litbible only links out.
