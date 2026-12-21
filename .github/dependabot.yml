@@ -59,9 +59,10 @@ updates:
     # why, because a failing TypeScript 7 PR looks exactly like something that
     # wants "fixing" with one.
     #
-    # TS 7 genuinely cannot merge today: @astrojs/check (0.9.10, its latest)
-    # declares peer typescript@"^5.0.0 || ^6.0.0", so `npm ci` dies with
-    # ERESOLVE — that was PR #32, closed 2026-07-28. An ignore would hide the
+    # TS 7 genuinely cannot merge today: @astrojs/check (0.9.12, its latest as
+    # of 2026-12-21) declares peer typescript@"^5.0.0 || ^6.0.0", so `npm ci`
+    # dies with ERESOLVE — that was PR #32, closed 2026-07-28, and is PR #147
+    # (7.1.2), left open 2026-12-21. An ignore would hide the
     # PR, and hiding it is the problem: the PR turning green IS the notification
     # that upstream widened the range. Suppress it and nothing ever tells you;
     # you are left with a code comment nobody re-reads. An ignore also applies
