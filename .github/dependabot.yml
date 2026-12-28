@@ -13,6 +13,10 @@
 # since 2026-07-28) they arrive as one PR per package manager + directory;
 # with it off, one PR per advisory. Nothing in this file changes either.
 # See CLAUDE.md → Deployment.
+#
+# Also not set here, but in effect: GitHub's default 3-day `cooldown`. A
+# version update skips any release younger than that (security updates don't),
+# so a brand-new version with no PR is waiting, not starved.
 
 version: 2
 
@@ -60,7 +64,7 @@ updates:
     # wants "fixing" with one.
     #
     # TS 7 genuinely cannot merge today: @astrojs/check (0.9.12, its latest as
-    # of 2026-12-21) declares peer typescript@"^5.0.0 || ^6.0.0", so `npm ci`
+    # of 2026-12-28) declares peer typescript@"^5.0.0 || ^6.0.0", so `npm ci`
     # dies with ERESOLVE — that was PR #32, closed 2026-07-28, and PR #147
     # (7.1.2), closed 2026-12-21. An ignore would hide the
     # PR, and hiding it is the problem: the PR turning green IS the notification
@@ -178,11 +182,11 @@ updates:
       # @cloudflare/vitest-pool-workers, and was excluded for stream 1's 0.x
       # reason. At 1.x that reason no longer applies. This one does.)
       #
-      # One known race: the two publish minutes apart, just before Monday's
-      # 10:25 run, so a run in that window can pair a new release with an old
-      # one, or miss both. The tell is a nested `<pkg>/node_modules/miniflare`
-      # key in the PR's lockfile, and the next run (or `@dependabot rebase` /
-      # `recreate`) resolves it.
+      # One possible race: the two publish minutes apart, so a pair released
+      # around 10:25 UTC on a Friday can straddle the 3-day cooldown at
+      # Monday's run, which would pair a new release with an old one. The tell
+      # is a nested `<pkg>/node_modules/miniflare` key in the PR's lockfile,
+      # and a later run (or `@dependabot recreate`) should resolve it.
       worker-runtime:
         patterns:
           - "@cloudflare/vitest-plugin"

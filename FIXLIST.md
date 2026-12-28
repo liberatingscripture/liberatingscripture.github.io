@@ -418,7 +418,7 @@ accessibility defects), then F2→OW1 (security headers).
   the same change.
   Verify: read both docs against the repo tree; no stale claims remain.
 
-- [ ] **(S18) Take the `css-what` fix once `svgo` allows it.** *Found
+- [ ] **(S18) Take the `css-what` and `domutils` fixes once `svgo` allows them.** *Found
   2026-12-14 by a Dependabot audit, outside the original audit.*
   Problem: root `npm audit` reports 4 moderate, all one chain: `css-what`
   7.0.0 ← `css-select` 6.0.0 ← `svgo` 4.1.0 ← `astro`. Three advisories,
@@ -443,6 +443,14 @@ accessibility defects), then F2→OW1 (security headers).
   `css-select` 7.0.0 (which takes `css-what ^8.0.0`) now exists, so the
   likely route is an `svgo` release that moves to `css-select` 7. The alerts
   page has caught up and lists all three (#67–#69).
+  Status 2026-12-28: still blocked, and now rated high. `domutils` 3.2.2, also
+  under `css-select` 6, picked up six advisories on 2026-12-22 (alerts
+  #71–#76; the two high ones are GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr),
+  all fixed in 4.1.0. Root `npm audit` now reports 5 (3 moderate, 2 high). The
+  same `svgo` release would clear both packages: `css-select` 7 takes
+  `domutils ^4.0.2`, which admits the fixed 4.1.x. Exposure is unchanged and
+  rechecked: `src/` imports no SVG files and `astro.config.mjs` sets no SVG
+  options.
 
 ## Opus — one session per item
 

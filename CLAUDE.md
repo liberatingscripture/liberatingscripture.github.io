@@ -321,6 +321,13 @@ between them is the thing to keep straight:
   the DST change. If it drifts, compare the two repos'
   `gh run list --workflow "Dependabot Updates"` and follow litbible.
 
+  **A release has to be 3 days old before a version update proposes it.** That
+  cooldown is GitHub's default. `dependabot.yml` doesn't set it, and it doesn't
+  apply to security updates. So a new version that `npm outdated` lists with no
+  PR is usually waiting, not starved: look for "Filtered out N versions due to
+  cooldown" in the run's log before suspecting the config. All three
+  `@fontsource` 6.x majors, published 2026-12-25, sat out the 12-28 run that way.
+
 The config **reverses** the earlier decision recorded in FIXLIST S15/OW8 to
 follow litbible's precedent of toggles-only and no committed yml. That
 precedent was adopted to avoid weekly PR overhead — but the day-one behavior
@@ -403,7 +410,7 @@ real runs, and each is a trap worth not re-entering:
   and vitest-plugin pin the same miniflare"): two group PRs plus a possible major for
   each of its 4 deps.
 - **A failing TypeScript 7 PR is expected, and there is deliberately NO `ignore`
-  entry for it.** `@astrojs/check` (0.9.12, its latest as of 2026-12-21) peers on
+  entry for it.** `@astrojs/check` (0.9.12, its latest as of 2026-12-28) peers on
   `typescript@"^5.0.0 || ^6.0.0"`, so TS 7 fails `npm ci` with ERESOLVE — that
   was PR #32, closed 2026-07-28. An `ignore` was briefly added and then removed
   the same day, because suppressing the PR suppresses the only thing that would
@@ -495,19 +502,27 @@ mentioned. The worker's 7.8.5 came in through miniflare → `sharp`, whose
 --package-lock-only` fixed it in three lockfile lines. The root tree already
 had 7.8.6. That week's runtime PR (#146) carried the same 7.8.5, and was
 merged with the worker audit at 1 rather than 0: the bar below asks that a
-runtime bump introduce nothing, not that it fix what `main` already had. Five
-audits in a row now: treat `npm audit` as the primary signal and the alerts
-page as a lagging secondary.
+runtime bump introduce nothing, not that it fix what `main` already had.
+
+**The 2026-12-28 audit is a sixth.** `domutils`, another package in the S18
+chain (`css-select` ← `svgo` ← `astro`), picked up six advisories on 2026-12-22,
+two of them high. Root `npm audit` listed all six, while the alerts API listed
+only two until just after that day's merges, then all six (#71–#76). Like
+`css-what`, it has no in-range fix, and Dependabot's security job logs "No
+update possible" for both. Six audits in a row now: treat `npm audit` as the
+primary signal and the alerts page as a lagging secondary.
 
 ### `wrangler` and vitest-plugin pin the same miniflare
 
 **Since vitest-plugin 1.9.0 (2026-11-20), the plugin no longer depends on
 `wrangler` at all.** What ties the pair together now is `miniflare`: each
 release of *either* package pins it at an **exact** 5.x version, and they
-release minutes apart pinning the same one (wrangler 4.176.0 and plugin 1.13.0
-both pin `5.20261216.0`; checked across every pair from wrangler 4.166.0 /
+release minutes apart pinning the same one (wrangler 4.176.2 and plugin 1.13.2
+both pin `5.20261217.1`; checked across every pair from wrangler 4.166.0 /
 plugin 1.9.0 through those, including the move from beta to stable at
-wrangler 4.172.0 / plugin 1.11.0). `workerd` follows from miniflare. The worker's own `package.json`
+wrangler 4.172.0 / plugin 1.11.0). A wrangler release can also ship alone:
+4.177.0 has no plugin twin, but it kept 4.176.2's pin, so it still matches
+plugin 1.13.2. `workerd` follows from miniflare. The worker's own `package.json`
 asks for both by caret range, so a matched pair
 dedupes onto **one flat miniflare**. That is the healthy state, and it is what
 makes `npm run deploy`/`check` and `npm test` run on one runtime. Note the
@@ -546,12 +561,14 @@ and stays flat. If a split appears anyway:
   A hit means split. After `npm ci`, confirm locally that
   `ls node_modules/*/node_modules/miniflare node_modules/@cloudflare/*/node_modules/miniflare`
   finds nothing.
-- **The likely cause is the publish race.** wrangler publishes a few minutes
-  *after* the plugin now (4.171.1 at 10:20 UTC, plugin 1.10.4 at 10:16 on
-  2026-12-07), and both land minutes before Monday's 10:25 run, so a run in
-  that window can pair one new release with the other's old one, or miss both
-  (#135 did, and needed `@dependabot recreate`). `@dependabot rebase`/`recreate`
-  or the next weekly run resolves it. If the split persists across runs, the
+- **The likely cause is a pair that straddles the 3-day cooldown.** The two
+  publish minutes apart, so if they went out around 10:25 UTC on the Friday
+  before a Monday run, one can be old enough to propose while the other isn't.
+  This hasn't been seen yet, and a later run or `@dependabot recreate` should
+  resolve it. Releases from Monday morning itself are *not* the risk, though
+  this file used to say so: on 2026-12-07 plugin 1.10.4 and wrangler 4.171.1
+  came out minutes before the run, the cooldown skipped both, and #135 got the
+  previous matched pair. If a split persists across runs, the
   lockstep has broken: compare
   `npm view @cloudflare/vitest-plugin dependencies.miniflare` with
   `npm view wrangler dependencies.miniflare`.
@@ -569,8 +586,8 @@ and stays flat. If a split appears anyway:
 ### The worker tree's miniflare — every bump is a runtime swap
 
 **Since #141 (2026-12-14) the worker tree runs a stable miniflare 5**
-(as of #146 on 2026-12-21, `5.20261216.0`, via vitest-plugin 1.13.0 and
-wrangler 4.176.0). miniflare's
+(as of #152 on 2026-12-28, `5.20261217.1`, via vitest-plugin 1.13.2 and
+wrangler 4.177.0). miniflare's
 first stable 5.x, `5.20261207.0`, shipped on 2026-12-08. For the four months
 before that, from #52 on 2026-08-17, the tree deliberately ran a prerelease:
 alpha through vitest-plugin 1.4.0, beta from 1.4.4. It was taken to clear
@@ -582,8 +599,7 @@ packages still release almost daily, and each release moves the workerd the
 tests boot inside and the miniflare inside the deploy CLI. **Treat every
 vitest-plugin/wrangler bump as a runtime swap and verify it as below**, not
 as a version-number change. `npm audit` in `workers/contact-form/` reports
-**0 vulnerabilities** (2026-12-21, after the `semver` fix in the fifth audit
-above).
+**0 vulnerabilities** (2026-12-28).
 
 **How the advisories in this tree got fixed is worth remembering**, because
 for weeks at a time none of the available tools pointed at the fix:
@@ -629,7 +645,7 @@ worktree at the PR's exact head, in `workers/contact-form/`:
 
 The bundle came out byte-identical at the vitest-plugin migration
 (2026-09-29), at 1.4.0 (2026-10-12), at 1.10.3 (#135), at 1.11.3 (#141,
-the move onto stable miniflare 5) and at 1.13.0 (#146).
+the move onto stable miniflare 5), at 1.13.0 (#146) and at 1.13.2 (#152).
 
 **The 1.10.3 bump (2026-12-07, #135) is the case this bar exists for.** It
 cleared a high `ws` advisory (GHSA-37g9-w4hg-h9qr) that the alerts page never
